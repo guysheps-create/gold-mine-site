@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gold-Copper Deposit Spatial Mapper & Block Model Visualizer</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Main Style -->
+    <link rel="stylesheet" href="index.css">
+    <!-- Three.js and OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+    <div id="app-container">
+        <!-- Main Sidebar -->
+        <aside id="sidebar">
+            <header class="sidebar-header">
+                <div class="logo-area">
+                    <i class="fa-solid fa-gem text-gold pulse"></i>
+                    <h1>GOLD-COPPER MAPPER</h1>
+                </div>
+                <p class="subtitle">Mongolian Skarn-Porphyry Model</p>
+            </header>
+
+            <section class="sidebar-content">
+                <!-- Tab: Deposit Stats -->
+                <div class="card">
+                    <h3 class="card-title"><i class="fa-solid fa-chart-pie"></i> Deposit Reserves (B + C)</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-label">Ore Mass</span>
+                            <span class="stat-value" id="stat-ore-mass">2,690.3 kt</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Mean AuEq</span>
+                            <span class="stat-value" id="stat-mean-grade">0.722 g/t</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Contained Au</span>
+                            <span class="stat-value" id="stat-contained-gold">1,487.8 kg</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Contained Cu</span>
+                            <span class="stat-value" id="stat-contained-copper">2,313.4 t</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Economic Feasibility -->
+                <div class="card">
+                    <h3 class="card-title"><i class="fa-solid fa-sack-dollar"></i> Economic Feasibility</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-label">Gross Value</span>
+                            <span class="stat-value text-success" id="stat-gross-value">$117.02 M</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Extraction Cost</span>
+                            <span class="stat-value text-danger" id="stat-extraction-cost">-$85.50 M</span>
+                        </div>
+                        <div class="stat-item col-span-2">
+                            <span class="stat-label">Net Operating Value</span>
+                            <span class="stat-value highlight-val" id="stat-net-value">$31.52 M</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Visual Layers -->
+                <div class="card">
+                    <h3 class="card-title"><i class="fa-solid fa-layer-group"></i> Visual Layers</h3>
+                    <div class="control-group">
+                        <label class="checkbox-container">
+                            <input type="checkbox" id="layer-fault" checked>
+                            <span class="checkmark"></span>
+                            Controlling Fault Line (NE-SW)
+                        </label>
+                        <label class="checkbox-container">
+                            <input type="checkbox" id="layer-vector" checked>
+                            <span class="checkmark"></span>
+                            Grade Vector Arrow
+                        </label>
+                        <label class="checkbox-container">
+                            <input type="checkbox" id="layer-bodies" checked>
+                            <span class="checkmark"></span>
+                            Ore Body Envelopes
+                        </label>
+                        <label class="checkbox-container">
+                            <input type="checkbox" id="layer-collars" checked>
+                            <span class="checkmark"></span>
+                            Drill Collars (o)
+                        </label>
+                        <label class="checkbox-container">
+                            <input type="checkbox" id="layer-trenches" checked>
+                            <span class="checkmark"></span>
+                            Trenches ([])
+                        </label>
+                        <label class="checkbox-container">
+                            <input type="checkbox" id="layer-blocks" checked>
+                            <span class="checkmark"></span>
+                            3D Block Model Grid
+                        </label>
+                        <label class="checkbox-container">
+                            <input type="checkbox" id="layer-pit-3yr" checked>
+                            <span class="checkmark"></span>
+                            Proposed 3-Yr Pit (Blue Dotted)
+                        </label>
+                        <label class="checkbox-container">
+                            <input type="checkbox" id="layer-pit-lom" checked>
+                            <span class="checkmark"></span>
+                            Proposed LOM Pit (Red Dotted)
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Tab: Filters -->
+                <div class="card">
+                    <h3 class="card-title"><i class="fa-solid fa-filter"></i> Block Filter (AuEq Grade)</h3>
+                    <div class="filter-controls">
+                        <div class="range-display">
+                            <span>Cut-off Threshold:</span>
+                            <span id="cutoff-val" class="highlight-val">0.30 g/t</span>
+                        </div>
+                        <input type="range" id="cutoff-slider" min="0.0" max="2.5" step="0.05" value="0.30">
+                        
+                        <div class="grade-legend">
+                            <div class="legend-row">
+                                <span class="legend-color color-waste"></span>
+                                <span class="legend-text">Waste (< 0.30 g/t)</span>
+                            </div>
+                            <div class="legend-row">
+                                <span class="legend-color color-low"></span>
+                                <span class="legend-text">Low Grade (0.30 - 0.516)</span>
+                            </div>
+                            <div class="legend-row">
+                                <span class="legend-color color-med"></span>
+                                <span class="legend-text">Medium Grade (0.516 - 1.00)</span>
+                            </div>
+                            <div class="legend-row">
+                                <span class="legend-color color-high"></span>
+                                <span class="legend-text">High Grade (> 1.00)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Future Targets & Clipping -->
+                <div class="card">
+                    <h3 class="card-title"><i class="fa-solid fa-bullseye"></i> Future Drilling & Clipping</h3>
+                    <div class="filter-controls">
+                        <div class="range-display">
+                            <span>Max Depth Clip:</span>
+                            <span id="clip-val" class="highlight-val">270 m</span>
+                        </div>
+                        <input type="range" id="clip-slider" min="50" max="270" step="10" value="270">
+                        
+                        <div class="control-group" style="margin-top:10px;">
+                            <label class="checkbox-container">
+                                <input type="checkbox" id="layer-target-1" checked>
+                                <span class="checkmark"></span>
+                                Target Vector 1 (Central Infill Area)
+                            </label>
+                            <label class="checkbox-container">
+                                <input type="checkbox" id="layer-target-2" checked>
+                                <span class="checkmark"></span>
+                                Target Vector 2 (SW Step-out)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Geological Audit Controls -->
+                <div class="card" id="card-audit">
+                    <h3 class="card-title"><i class="fa-solid fa-triangle-exclamation text-gold animate-pulse"></i> Geological Audit Controls</h3>
+                    <div class="filter-controls">
+                        <!-- Central Body Thickness Toggle -->
+                        <div class="control-group">
+                            <span class="control-label" style="font-size:0.82rem; font-weight:600; color:var(--text-secondary);">CENTRAL BLOCK THICKNESS</span>
+                            <div class="toggle-group">
+                                <label class="radio-label">
+                                    <input type="radio" name="central-thickness-type" value="apparent" checked>
+                                    <span>Apparent (25m)</span>
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="central-thickness-type" value="true">
+                                    <span>True Structural</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <!-- True Thickness Slider (conditional display) -->
+                        <div id="true-thickness-control" style="display: none; margin-top: 10px; padding: 10px; background: rgba(0,0,0,0.15); border-radius: 6px;">
+                            <div class="range-display">
+                                <span>True Skarn Width:</span>
+                                <span id="true-thickness-val" class="highlight-val">6.5 m</span>
+                            </div>
+                            <input type="range" id="true-thickness-slider" min="5.0" max="8.0" step="0.5" value="6.5">
+                        </div>
+
+                        <hr class="divider" style="margin: 12px 0; border: 0; border-top: 1px solid rgba(255,255,255,0.05);">
+
+                        <!-- SW Body Metallurgical Circuit Toggle -->
+                        <div class="control-group">
+                            <span class="control-label" style="font-size:0.82rem; font-weight:600; color:var(--text-secondary);">SW ORE PROCESSING CIRCUIT</span>
+                            <div class="toggle-group">
+                                <label class="radio-label">
+                                    <input type="radio" name="sw-circuit-type" value="flotation" checked>
+                                    <span>Flotation (No Ag)</span>
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="sw-circuit-type" value="cyanidation">
+                                    <span>Cyanidation Bypass</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <!-- QA/QC Warning Text -->
+                        <div class="audit-warning-box warning-active" id="audit-warning">
+                            <i class="fa-solid fa-circle-exclamation"></i>
+                            <span id="audit-warning-text">Using historical uncorrected parameters. Volumetric exaggeration risk.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Absolute Coordinate Ingestion -->
+                <div class="card">
+                    <h3 class="card-title"><i class="fa-solid fa-earth-asia"></i> Absolute Ingestion</h3>
+                    <div class="ingestion-form">
+                        <div class="input-row">
+                            <label for="utm-zone">UTM Zone</label>
+                            <input type="text" id="utm-zone" value="WGS 84 / UTM Zone 48N">
+                        </div>
+                        <div class="input-row">
+                            <label for="origin-easting">NE Origin Easting (X)</label>
+                            <input type="number" id="origin-easting" placeholder="e.g., 345200.0" value="345200.0">
+                        </div>
+                        <div class="input-row">
+                            <label for="origin-northing">NE Origin Northing (Y)</label>
+                            <input type="number" id="origin-northing" placeholder="e.g., 5321400.0" value="5321400.0">
+                        </div>
+                        <div class="input-row">
+                            <label for="origin-elevation">NE Origin Elev (Z)</label>
+                            <input type="number" id="origin-elevation" placeholder="e.g., 1250.0" value="1250.0">
+                        </div>
+                        <button id="btn-transform" class="btn-primary">
+                            <i class="fa-solid fa-calculator"></i> Run Coordinate Transform
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </aside>
+
+        <!-- Main Viewport Area -->
+        <main id="viewport-container">
+            <!-- Tabs at top of Viewport -->
+            <nav id="viewport-tabs">
+                <button class="view-tab active" data-view="2d-map">
+                    <i class="fa-solid fa-map-location-dot"></i> 2D Spatial Map
+                </button>
+                <button class="view-tab" data-view="3d-blocks">
+                    <i class="fa-solid fa-cube"></i> 3D Block Model
+                </button>
+                <button class="view-tab" data-view="section-view">
+                    <i class="fa-solid fa-scissors"></i> Drill Hole Cross-Section
+                </button>
+            </nav>
+
+            <!-- Renderers -->
+            <div id="render-area">
+                <!-- 2D Viewport -->
+                <div id="viewport-2d" class="viewport active">
+                    <canvas id="canvas-2d"></canvas>
+                    <div class="map-overlay-info">
+                        <p><i class="fa-solid fa-mouse-pointer"></i> Drag to pan, scroll to zoom. Hover collars for assay data.</p>
+                    </div>
+                </div>
+
+                <!-- 3D Viewport -->
+                <div id="viewport-3d" class="viewport">
+                    <div id="three-container"></div>
+                    <div class="map-overlay-info">
+                        <p><i class="fa-solid fa-arrows-spin"></i> Drag to rotate, scroll to zoom, right-drag to pan.</p>
+                    </div>
+                </div>
+
+                <!-- Cross Section Viewport -->
+                <div id="viewport-section" class="viewport">
+                    <canvas id="canvas-section"></canvas>
+                    <div class="section-selector">
+                        <label for="section-angle">Cross-Section Line:</label>
+                        <select id="section-angle">
+                            <option value="45">Along Controlling Fault (NE-SW, 45°)</option>
+                            <option value="135">Perpendicular to Fault (NW-SE, 135°)</option>
+                            <option value="0">East-West Slice (0°)</option>
+                            <option value="90">North-South Slice (90°)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Data Grid / Ingestion Table -->
+            <footer id="table-container">
+                <div class="table-header">
+                    <h2><i class="fa-solid fa-table"></i> Feature Coordinate Table & Data Output</h2>
+                    <div class="table-actions">
+                        <button id="btn-export-png" class="btn-secondary">
+                            <i class="fa-solid fa-file-image"></i> Save Map Image (PNG)
+                        </button>
+                        <button id="btn-export-csv" class="btn-secondary">
+                            <i class="fa-solid fa-file-csv"></i> Export Transformed CSV
+                        </button>
+                        <button id="btn-load-sample" class="btn-secondary">
+                            <i class="fa-solid fa-arrows-rotate"></i> Reset Sample Data
+                        </button>
+                    </div>
+                </div>
+                <div class="table-scroll-wrapper">
+                    <table id="coordinate-table">
+                        <thead>
+                            <tr>
+                                <th>Feature ID</th>
+                                <th>Type</th>
+                                <th>Zone</th>
+                                <th>Relative X (m)</th>
+                                <th>Relative Y (m)</th>
+                                <th>UTM Easting (X)</th>
+                                <th>UTM Northing (Y)</th>
+                                <th>Elevation (Z)</th>
+                                <th>Depth (m)</th>
+                                <th>Au (g/t)</th>
+                                <th>Cu (%)</th>
+                                <th>Ag (g/t)</th>
+                                <th>AuEq (g/t)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body">
+                            <!-- Table entries inserted by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </footer>
+        </main>
+
+        <!-- Right Inspector Panel -->
+        <aside id="inspector">
+            <header class="inspector-header">
+                <h2><i class="fa-solid fa-magnifying-glass-chart"></i> Feature Inspector</h2>
+            </header>
+            <div id="inspector-content" class="inspector-body">
+                <div class="empty-inspector">
+                    <i class="fa-solid fa-radar fa-3x pulse-icon"></i>
+                    <p>Select or hover a drill collar, trench, or block to inspect physical dimensions, grades, and survey metrics.</p>
+                </div>
+            </div>
+            
+            <div class="inspector-footer card">
+                <h4>Mining Parameters</h4>
+                <ul class="param-list">
+                    <li><span>Min thickness:</span> <span>1.0 m</span></li>
+                    <li><span>Gravity-Flotation Recovery:</span> <span>83.3%</span></li>
+                    <li><span>Mine Life (Baseline):</span> <span>3 yrs @ 600ktpa</span></li>
+                </ul>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Main JavaScript Code -->
+    <script src="app.js"></script>
+</body>
+</html>
